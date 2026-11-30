@@ -106,14 +106,14 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
   const plain = [
     header,
     configQuotePlain,
-    operatorQuotePlain + "\\n\\n" + topicTags.join(" "),
+    operatorQuotePlain + "\n\n" + topicTags.join(" "),
     "@v2rayng_configsss"
   ].filter(Boolean).join("\n");
 
   const html = [
     escapeHtml(header),
     codeMode ? "<pre>" + configQuoteHtml + "</pre>" : "<blockquote expandable>" + configQuoteHtml + "</blockquote>",
-    "<blockquote>" + operatorQuoteHtml + "</blockquote>\\n\\n" + topicTags.map(escapeHtml).join(" "),
+    "<blockquote>" + operatorQuoteHtml + "</blockquote>\n\n" + topicTags.map(escapeHtml).join(" "),
     "@v2rayng_configsss"
   ].filter(Boolean).join("\n");
 

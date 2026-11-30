@@ -137,14 +137,14 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
     header,
     configQuotePlain,
     operatorQuotePlain + "\n\n" + topicTags.join(" "),
-    "@v2rayng_configsss"
+    "🛜 @v2rayng_configsss"
   ].filter(Boolean).join("\n");
 
   const html = [
     escapeHtml(header),
     configQuoteHtml,
-    "<blockquote>" + operatorQuoteHtml + "</blockquote>\n\n" + topicTags.map(escapeHtml).join(" "),
-    "@v2rayng_configsss"
+    operatorQuoteHtml + "\n\n" + topicTags.map(escapeHtml).join(" "),
+    "🛜 @v2rayng_configsss"
   ].filter(Boolean).join("\n");
 
   return { plain, html, count: configs.length, configs: [...configs] };

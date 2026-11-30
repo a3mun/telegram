@@ -36,9 +36,9 @@ function toEnglishDigits(value) {
     .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632));
 }
 function persianDate() {
-  return toEnglishDigits(new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-latn", {
+  return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
     day: "numeric", month: "long"
-  }).format(new Date()));
+  }).format(new Date());
 }
 function localDayKey() {
   const d = new Date();
@@ -99,21 +99,21 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
   const configQuoteHtml = configLines.map(escapeHtml).join("\n");
   const operatorQuotePlain = operatorLine;
   const operatorQuoteHtml = escapeHtml(operatorLine);
-  const header = operatorEmoji + numberEmoji(messageNumber);
+  const header = numberEmoji(messageNumber) + " " + operatorEmoji;
 
   // The operator hashtags get their own quote immediately after the config quote.
   // Two spaces separate operator hashtags from the general topic hashtags.
   const plain = [
     header,
     configQuotePlain,
-    operatorQuotePlain + "\\n" + topicTags.join(" "),
+    operatorQuotePlain + "\\n\\n" + topicTags.join(" "),
     "@v2rayng_configsss"
   ].filter(Boolean).join("\n");
 
   const html = [
     escapeHtml(header),
     codeMode ? "<pre>" + configQuoteHtml + "</pre>" : "<blockquote expandable>" + configQuoteHtml + "</blockquote>",
-    "<blockquote>" + operatorQuoteHtml + "</blockquote>\\n" + topicTags.map(escapeHtml).join(" "),
+    "<blockquote>" + operatorQuoteHtml + "</blockquote>\\n\\n" + topicTags.map(escapeHtml).join(" "),
     "@v2rayng_configsss"
   ].filter(Boolean).join("\n");
 

@@ -352,10 +352,12 @@ $("sendAllBtn").addEventListener("click", async () => {
     ") به کانال @v2rayng_configsss ارسال شوند؟")) return;
   $("sendAllBtn").disabled = true;
   let completedThisRun = 0;
+  const deliveryReceipts = [];
   try {
     for (let i = state.sentCount; i < state.htmlMessages.length; i++) {
       $("sendStatus").textContent = "در حال ارسال پیام " + (i + 1) + " از " + state.htmlMessages.length + "…";
-      await sendMessage(i);
+      const receipt = await sendMessage(i);
+      deliveryReceipts.push(receipt);
       completedThisRun++;
       const group = state.groups[i];
       rememberSentConfigs(group.configs, state.dayKey);
@@ -365,7 +367,16 @@ $("sendAllBtn").addEventListener("click", async () => {
       if (i < state.htmlMessages.length - 1) await new Promise(resolve => setTimeout(resolve, 1100));
     }
     state.sent = true;
-    $("sendStatus").textContent = "همه پیام‌ها با موفقیت ارسال شدند ✓ کانفیگ‌های ارسال‌شده برای جلوگیری از تکرار تا پایان امروز ذخیره شدند.";
+    const lastReceipt = deliveryReceipts[deliveryReceipts.length - 1];
+    const destination = lastReceipt?.chat?.title || lastReceipt?.chat?.username || "کانال تنظیم‌شده در Worker";
+    const ids = deliveryReceipts.map(item => item.message_id).filter(Boolean);
+    $("sendStatus").textContent = "تلگرام ارسال را تأیید کرد ✓ مقصد: " + destination +
+      (lastReceipt?.chat?.username ? " (@" + lastReceipt.chat.username + ")" : "") +
+      " · شناسه پیام(های) تلگرام: " + (ids.join("، ") || "دریافت نشد") +
+      " · کانفیگ‌های ارسال‌شده برای جلوگیری از تکرار تا پایان امروز ذخیره شدند.";
+    if (lastReceipt?.chat?.username && lastReceipt.chat.username.toLowerCase() !== "@v2rayng_configsss") {
+      $("sendStatus").textContent += " هشدار: مقصد با کانال مورد انتظار متفاوت است؛ مقدار CHANNEL_ID در Worker را بررسی کنید.";
+    }
   } catch (error) {
     $("sendStatus").textContent = "ارسال پس از " + completedThisRun +
       " پیام در این نوبت متوقف شد: " + error.message + "؛ پیام‌های موفق ثبت شده‌اند و با زدن دوباره ارسال، از پیام بعدی ادامه می‌دهد.";

@@ -124,10 +124,12 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
   const topicTags = pickTags();
 
   const configQuotePlain = configLines.join("\n");
-  // Mono mode: separate preformatted blocks. Normal mode: tap-to-copy inline code.
-  const configQuoteHtml = codeMode
+  // Keep every config inside one expandable quote in both modes.
+  // Normal mode uses inline code entities for tap-to-copy; Mono uses pre blocks.
+  const configQuoteContent = codeMode
     ? configLines.map(line => "<pre>" + escapeHtml(line) + "</pre>").join("\n")
     : configLines.map(line => "<code>" + escapeHtml(line) + "</code>").join("\n");
+  const configQuoteHtml = "<blockquote expandable>" + configQuoteContent + "</blockquote>";
   const operatorQuotePlain = operatorLine;
   const operatorQuoteHtml = operatorLine ? "<blockquote>" + escapeHtml(operatorLine) + "</blockquote>" : "";
   const header = numberEmoji(messageNumber) + " " + operatorEmoji;

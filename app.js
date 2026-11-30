@@ -124,7 +124,9 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
   const topicTags = pickTags();
 
   const configQuotePlain = configLines.join("\n");
-  const configQuoteHtml = codeMode\n    ? configLines.map(line => "<pre>" + escapeHtml(line) + "</pre>").join("\n")\n    : "<blockquote expandable>" + configLines.map(escapeHtml).join("\n") + "</blockquote>";
+  const configQuoteHtml = codeMode
+    ? configLines.map(line => "<pre>" + escapeHtml(line) + "</pre>").join("\n")
+    : "<blockquote expandable>" + configLines.map(escapeHtml).join("\n") + "</blockquote>";
   const operatorQuotePlain = operatorLine;
   const operatorQuoteHtml = escapeHtml(operatorLine);
   const header = numberEmoji(messageNumber) + " " + operatorEmoji;

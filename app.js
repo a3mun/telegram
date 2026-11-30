@@ -124,11 +124,12 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
   const topicTags = pickTags();
 
   const configQuotePlain = configLines.join("\n");
+  // Mono mode: separate preformatted blocks. Normal mode: tap-to-copy inline code.
   const configQuoteHtml = codeMode
     ? configLines.map(line => "<pre>" + escapeHtml(line) + "</pre>").join("\n")
-    : "<blockquote expandable>" + configLines.map(escapeHtml).join("\n") + "</blockquote>";
+    : configLines.map(line => "<code>" + escapeHtml(line) + "</code>").join("\n");
   const operatorQuotePlain = operatorLine;
-  const operatorQuoteHtml = escapeHtml(operatorLine);
+  const operatorQuoteHtml = operatorLine ? "<blockquote>" + escapeHtml(operatorLine) + "</blockquote>" : "";
   const header = numberEmoji(messageNumber) + " " + operatorEmoji;
 
   // The operator hashtags get their own quote immediately after the config quote.
@@ -136,14 +137,16 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
   const plain = [
     header,
     configQuotePlain,
-    operatorQuotePlain + "\n\n" + topicTags.join(" "),
+    operatorQuotePlain,
+    topicTags.join(" "),
     "🛜 @v2rayng_configsss"
   ].filter(Boolean).join("\n");
 
   const html = [
     escapeHtml(header),
     configQuoteHtml,
-    operatorQuoteHtml + "\n\n" + topicTags.map(escapeHtml).join(" "),
+    operatorQuoteHtml,
+    topicTags.map(escapeHtml).join(" "),
     "🛜 @v2rayng_configsss"
   ].filter(Boolean).join("\n");
 

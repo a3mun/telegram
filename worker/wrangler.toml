@@ -1,8 +1,8 @@
-name = "telegram"
+name = "v2ray-telegram-publisher"
 main = "index.js"
 compatibility_date = "2026-11-30"
+keep_vars = true
 
 [vars]
-# Replace with the exact origin of the GitHub Pages site (no trailing slash).
 ALLOWED_ORIGIN = "https://a3mun.github.io"
 CHANNEL_ID = "@v2rayng_configsss"

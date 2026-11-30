@@ -82,12 +82,13 @@ function selectedOperators() {
 function numberEmoji(number) {
   return String(number).split("").map(digit => NUMBER_EMOJI[Number(digit)] || digit).join("");
 }
-function createMessage(configs, startNumber, messageNumber, date, operators) {
-  // Keep every connection URI byte-for-byte intact: no prefix, suffix, or inline rename.
-  const configLines = [];
-  configs.forEach((config, index) => {
-    configLines.push(config + "\n" + CHANNEL_TITLE + " | " + date + " | (" + (startNumber + index) + ")");
-  });
+function renameConfig(config, date, number) {
+  // V2Ray clients read the URI fragment as the display name.
+  const base = String(config).trim().replace(/#.*$/, "");
+  return base + "#" + date + " @v2rayng_configsss (" + number + ")";
+}
+function createMessage(configs, startNumber, messageNumber, date, operators, codeMode) {
+  const configLines = configs.map((config, index) => renameConfig(config, date, startNumber + index));
 
   const selected = operators.map(name => OP_TAG[name]).filter(Boolean);
   const operatorLine = selected.map(item => item.tag).join(" ");
@@ -106,30 +107,30 @@ function createMessage(configs, startNumber, messageNumber, date, operators) {
     header,
     configQuotePlain,
     operatorQuotePlain,
-    topicTags.join("  "),
+    topicTags.join(" "),
     "@v2rayng_configsss"
   ].filter(Boolean).join("\n");
 
   const html = [
     escapeHtml(header),
-    "<blockquote expandable>" + configQuoteHtml + "</blockquote>",
+    codeMode ? "<pre>" + configQuoteHtml + "</pre>" : "<blockquote expandable>" + configQuoteHtml + "</blockquote>",
     "<blockquote>" + operatorQuoteHtml + "</blockquote>",
-    topicTags.map(escapeHtml).join("  "),
+    topicTags.map(escapeHtml).join(" "),
     "@v2rayng_configsss"
   ].filter(Boolean).join("\n");
 
   return { plain, html, count: configs.length, configs: [...configs] };
 }
-function splitIntoGroups(configs, operators, date, firstNumber) {
+function splitIntoGroups(configs, operators, date, firstNumber, codeMode) {
   const groups = [];
   let current = [];
   for (const config of configs) {
     const candidate = [...current, config];
     const offset = groups.reduce((sum, group) => sum + group.count, 0);
-    const candidateMessage = createMessage(candidate, firstNumber + offset, groups.length + 1, date, operators);
+    const candidateMessage = createMessage(candidate, firstNumber + offset, groups.length + 1, date, operators, codeMode);
     if (candidate.length > MAX_CONFIGS || (current.length && candidateMessage.html.length > MAX_MESSAGE)) {
       const currentOffset = groups.reduce((sum, group) => sum + group.count, 0);
-      groups.push(createMessage(current, firstNumber + currentOffset, groups.length + 1, date, operators));
+      groups.push(createMessage(current, firstNumber + currentOffset, groups.length + 1, date, operators, codeMode));
       current = [config];
     } else current = candidate;
     const currentOffset = groups.reduce((sum, group) => sum + group.count, 0);
@@ -140,7 +141,7 @@ function splitIntoGroups(configs, operators, date, firstNumber) {
   }
   if (current.length) {
     const offset = groups.reduce((sum, group) => sum + group.count, 0);
-    groups.push(createMessage(current, firstNumber + offset, groups.length + 1, date, operators));
+    groups.push(createMessage(current, firstNumber + offset, groups.length + 1, date, operators, codeMode));
   }
   return groups;
 }
@@ -167,7 +168,14 @@ function renderMessages() {
       try { await navigator.clipboard.writeText(message); copy.textContent = "کپی شد ✓"; }
       catch { copy.textContent = "کپی انجام نشد"; }
     });
-    row.append(copy); card.append(head, pre, row); host.append(card);
+    const copyConfigs = document.createElement("button");
+    copyConfigs.className = "secondary";
+    copyConfigs.textContent = "کپی فقط کانفیگ‌ها";
+    copyConfigs.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(state.groups[index].configs.map((c, i) => renameConfig(c, persianDate(), state.firstNumber + state.groups.slice(0,index).reduce((n,g)=>n+g.count,0) + i)).join("\\n")); copyConfigs.textContent = "کپی شد ✓"; }
+      catch { copyConfigs.textContent = "کپی انجام نشد"; }
+    });
+    row.append(copy, copyConfigs); card.append(head, pre, row); host.append(card);
   });
 }
 function setDuplicateUI() {
@@ -208,6 +216,7 @@ function build() {
       firstNumber + " شروع می‌شود." + (duplicates.length ? " هشدار: " + duplicates.length + " کانفیگ قبلاً امروز ارسال شده است." : " تکراریِ ارسال‌شده‌ای پیدا نشد.");
     $("countBadge").textContent = groups.length + " پیام · " + configs.length + " کانفیگ";
     $("copyAllBtn").disabled = false;
+    $("copyAllBtn").disabled = false;
     renderMessages();
     setDuplicateUI();
   } catch (error) { $("parseStatus").textContent = error.message; }
@@ -244,6 +253,21 @@ $("clearBtn").addEventListener("click", () => {
   $("configsInput").value = "";
   $("parseStatus").textContent = "";
   $("sendStatus").textContent = "";
+});
+$("clearDataBtn").addEventListener("click", () => {
+  if (!confirm("همه داده‌های این برنامه در همین مرورگر پاک شوند؟ شامل سوابق ارسال، شماره‌گذاری، ورودی‌ها و کلید ذخیره‌شده.")) return;
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith("v2ray-")) localStorage.removeItem(key);
+  }
+  $("configsInput").value = "";
+  $("adminKey").value = "";
+  $("startNumber").value = "1";
+  $("parseStatus").textContent = "همه داده‌های محلی پاک شدند.";
+  $("sendStatus").textContent = "";
+  state.groups=[]; state.htmlMessages=[]; state.plainMessages=[]; state.configs=[];
+  state.duplicates=[]; state.sent=false; state.sentCount=0; state.allowDuplicates=false;
+  $("copyAllBtn").disabled=true; $("sendAllBtn").disabled=true;
+  $("countBadge").textContent="۰ پیام"; renderMessages(); setDuplicateUI();
 });
 $("testWorkerBtn").addEventListener("click", async () => {
   $("workerStatus").textContent = "در حال بررسی…";

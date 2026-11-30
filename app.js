@@ -113,7 +113,7 @@ function renameConfig(config, date, number) {
       return clean;
     }
   }
-  return clean.replace(/#.*$/, "") + "#" + encodeURIComponent(displayName);
+  return clean.replace(/#.*$/, "") + "#" + displayName;
 }
 function createMessage(configs, startNumber, messageNumber, date, operators, codeMode) {
   const configLines = configs.map((config, index) => renameConfig(config, date, startNumber + index));
@@ -124,7 +124,7 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
   const topicTags = pickTags();
 
   const configQuotePlain = configLines.join("\n");
-  const configQuoteHtml = configLines.map(line => "<pre>" + escapeHtml(line) + "</pre>").join("\n");
+  const configQuoteHtml = codeMode\n    ? configLines.map(line => "<pre>" + escapeHtml(line) + "</pre>").join("\n")\n    : "<blockquote expandable>" + configLines.map(escapeHtml).join("\n") + "</blockquote>";
   const operatorQuotePlain = operatorLine;
   const operatorQuoteHtml = escapeHtml(operatorLine);
   const header = numberEmoji(messageNumber) + " " + operatorEmoji;
@@ -233,6 +233,11 @@ function build() {
   state.sentCount = 0;
   state.sent = false;
   const configs = extractConfigs($("configsInput").value);
+  state.groups = []; state.htmlMessages = []; state.plainMessages = [];
+  state.configs = []; state.duplicates = [];
+  $("copyAllBtn").disabled = true;
+  $("sendAllBtn").disabled = true;
+  renderMessages();
   if (!configs.length) {
     $("parseStatus").textContent = "کانفیگ معتبری پیدا نشد. لینک‌های vmess، vless، trojan یا ss را وارد کنید.";
     return;
@@ -246,7 +251,7 @@ function build() {
   const savedNext = Number(localStorage.getItem("v2ray-seq-" + dayKey) || "0") + 1;
   const requestedStart = Number($("startNumber").value);
   const firstNumber = Number.isInteger(requestedStart) && requestedStart > 0 ? requestedStart : savedNext;
-  const codeMode = true;
+  const codeMode = $("codeMode").checked;
   try {
     const groups = splitIntoGroups(configs, operators, persianDate(), firstNumber, codeMode);
     const sentSet = new Set(readSentConfigs(dayKey));

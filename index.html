@@ -20,7 +20,9 @@
 <label class="check"><input type="checkbox" data-operator="رایتل" checked><span>🟣 رایتل</span></label>
 <label class="check"><input type="checkbox" data-operator="همراه_اول" checked><span>🔵 همراه اول</span></label>
 </div><p class="hint">می‌توانید یک یا چند اپراتور را انتخاب کنید. «همه اینترنت‌ها» هر چهار مورد را فعال می‌کند.</p></div>
-<div class="row wrap"><button id="buildBtn" class="primary">ساخت پیش‌نمایش</button><button id="clearBtn" class="secondary">پاک کردن ورودی</button><span id="parseStatus" class="hint status-text" aria-live="polite"></span></div>
+<div class="field"><label for="startNumber">شماره شروع کانفیگ‌ها</label><input id="startNumber" type="number" min="1" step="1" value="1"></div>
+<label class="check"><input id="codeMode" type="checkbox"><span>حالت کد (برای ارسال تک‌کانفیگ یا تعداد کم؛ نمایش کپی در تلگرام)</span></label>
+<div class="row wrap"><button id="buildBtn" class="primary">ساخت پیش‌نمایش</button><button id="clearBtn" class="secondary">پاک کردن ورودی</button><button id="clearDataBtn" class="secondary">پاک کردن کل داده‌ها</button><span id="parseStatus" class="hint status-text" aria-live="polite"></span></div>
 </section>
 <section class="panel">
 <div class="section-title"><span class="step">۲</span><h2>اتصال امن تلگرام</h2></div>

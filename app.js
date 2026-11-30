@@ -59,13 +59,17 @@ function rememberSentConfigs(configs, dayKey) {
   localStorage.setItem(historyKey(dayKey), JSON.stringify([...existing]));
 }
 function extractConfigs(raw) {
-  const normalized = raw.replace(/\\+(?=:\/\/)/g, "");
+  // Accept escaped Telegram/Markdown text: remove escape slashes before :// and
+  // line-ending backslashes, but never touch valid characters inside a URI.
+  const normalized = String(raw).replace(/\\+(?=:\/\/)/g, "");
   const starts = [...normalized.matchAll(/(?:vmess|vless|trojan|ss):\/\//gi)];
   const found = [];
   for (let i = 0; i < starts.length; i++) {
     const begin = starts[i].index;
     const end = i + 1 < starts.length ? starts[i + 1].index : normalized.length;
-    let item = normalized.slice(begin, end).trim().replace(/[),،؛;]+$/g, "");
+    let item = normalized.slice(begin, end).trim();
+    item = item.replace(/\\+\s*$/g, "").trim();
+    item = item.replace(/[),،؛;]+$/g, "").trim();
     item = item.replace(/^["'<]+|[>"']+$/g, "").trim();
     if (item && !found.includes(item)) found.push(item);
   }
@@ -82,10 +86,34 @@ function selectedOperators() {
 function numberEmoji(number) {
   return String(number).split("").map(digit => NUMBER_EMOJI[Number(digit)] || digit).join("");
 }
+function base64UrlDecode(value) {
+  let base = value.replace(/-/g, "+").replace(/_/g, "/");
+  while (base.length % 4) base += "=";
+  const binary = atob(base);
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+function base64UrlEncode(value) {
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  bytes.forEach(byte => binary += String.fromCharCode(byte));
+  return btoa(binary);
+}
 function renameConfig(config, date, number) {
-  // V2Ray clients read the URI fragment as the display name.
-  const base = String(config).trim().replace(/#.*$/, "");
-  return base + "#" + date + " @v2rayng_configsss (" + number + ")";
+  const clean = String(config).trim().replace(/\\+\s*$/g, "");
+  const displayName = date + " @v2rayng_configsss (" + number + ")";
+  if (/^vmess:\/\//i.test(clean)) {
+    const encoded = clean.slice(clean.indexOf("://") + 3).split("#", 1)[0];
+    try {
+      const data = JSON.parse(base64UrlDecode(encoded));
+      data.ps = displayName;
+      return "vmess://" + base64UrlEncode(JSON.stringify(data));
+    } catch {
+      // If a VMess payload is malformed, keep it intact rather than corrupting it.
+      return clean;
+    }
+  }
+  return clean.replace(/#.*$/, "") + "#" + encodeURIComponent(displayName);
 }
 function createMessage(configs, startNumber, messageNumber, date, operators, codeMode) {
   const configLines = configs.map((config, index) => renameConfig(config, date, startNumber + index));
@@ -96,7 +124,7 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
   const topicTags = pickTags();
 
   const configQuotePlain = configLines.join("\n");
-  const configQuoteHtml = configLines.map(escapeHtml).join("\n");
+  const configQuoteHtml = configLines.map(line => "<pre>" + escapeHtml(line) + "</pre>").join("\n");
   const operatorQuotePlain = operatorLine;
   const operatorQuoteHtml = escapeHtml(operatorLine);
   const header = numberEmoji(messageNumber) + " " + operatorEmoji;
@@ -112,7 +140,7 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
 
   const html = [
     escapeHtml(header),
-    codeMode ? "<pre>" + configQuoteHtml + "</pre>" : "<blockquote expandable>" + configQuoteHtml + "</blockquote>",
+    configQuoteHtml,
     "<blockquote>" + operatorQuoteHtml + "</blockquote>\n\n" + topicTags.map(escapeHtml).join(" "),
     "@v2rayng_configsss"
   ].filter(Boolean).join("\n");
@@ -185,7 +213,7 @@ function renderMessages() {
     copyConfigs.className = "secondary";
     copyConfigs.textContent = "کپی فقط کانفیگ‌ها";
     copyConfigs.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(state.groups[index].configs.map((c, i) => renameConfig(c, persianDate(), state.firstNumber + state.groups.slice(0,index).reduce((n,g)=>n+g.count,0) + i)).join("\\n")); copyConfigs.textContent = "کپی شد ✓"; }
+      try { await navigator.clipboard.writeText(state.groups[index].configs.map((c, i) => renameConfig(c, persianDate(), state.firstNumber + state.groups.slice(0,index).reduce((n,g)=>n+g.count,0) + i)).join("\n")); copyConfigs.textContent = "کپی شد ✓"; }
       catch { copyConfigs.textContent = "کپی انجام نشد"; }
     });
     row.append(copy, copyConfigs); card.append(head, pre, configList, row); host.append(card);
@@ -218,7 +246,7 @@ function build() {
   const savedNext = Number(localStorage.getItem("v2ray-seq-" + dayKey) || "0") + 1;
   const requestedStart = Number($("startNumber").value);
   const firstNumber = Number.isInteger(requestedStart) && requestedStart > 0 ? requestedStart : savedNext;
-  const codeMode = $("codeMode").checked;
+  const codeMode = true;
   try {
     const groups = splitIntoGroups(configs, operators, persianDate(), firstNumber, codeMode);
     const sentSet = new Set(readSentConfigs(dayKey));

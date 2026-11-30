@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const WORKER_URL = "https://telegram.sichoplus.workers.dev";
 const state = {
   groups: [], htmlMessages: [], plainMessages: [], configs: [],
-  sent: false, sentCount: 0, firstNumber: 1, dayKey: "",
+  sent: false, sentCount: 0, firstNumber: 1, firstMessageNumber: 1, dayKey: "",
   duplicates: [], allowDuplicates: false
 };
 
@@ -124,12 +124,11 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
   const topicTags = pickTags();
 
   const configQuotePlain = configLines.join("\n");
-  // Keep every config inside one expandable quote in both modes.
-  // Normal mode uses inline code entities for tap-to-copy; Mono uses pre blocks.
-  const configQuoteContent = codeMode
-    ? configLines.map(line => "<pre>" + escapeHtml(line) + "</pre>").join("\n")
-    : configLines.map(line => "<code>" + escapeHtml(line) + "</code>").join("\n");
-  const configQuoteHtml = "<blockquote expandable>" + configQuoteContent + "</blockquote>";
+  // One code entity contains the complete list, so tapping copies all configs together.
+  const configCodeHtml = codeMode
+    ? "<pre>" + escapeHtml(configLines.join("\n")) + "</pre>"
+    : "<code>" + escapeHtml(configLines.join("\n")) + "</code>";
+  const configQuoteHtml = "<blockquote expandable>" + configCodeHtml + "</blockquote>";
   const operatorQuotePlain = operatorLine;
   const operatorQuoteHtml = operatorLine ? "<blockquote>" + escapeHtml(operatorLine) + "</blockquote>" : "";
   const header = numberEmoji(messageNumber) + " " + operatorEmoji;
@@ -139,42 +138,38 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
   const plain = [
     header,
     configQuotePlain,
-    operatorQuotePlain,
-    topicTags.join(" "),
-    "🛜 @v2rayng_configsss"
-  ].filter(Boolean).join("\n");
+    operatorQuotePlain
+  ].filter(Boolean).join("\n") + "\n\n" + topicTags.join(" ") + "\n" + "🛜 @v2rayng_configsss";
 
   const html = [
     escapeHtml(header),
     configQuoteHtml,
-    operatorQuoteHtml,
-    topicTags.map(escapeHtml).join(" "),
-    "🛜 @v2rayng_configsss"
-  ].filter(Boolean).join("\n");
+    operatorQuoteHtml
+  ].filter(Boolean).join("\n") + "\n\n" + topicTags.map(escapeHtml).join(" ") + "\n" + "🛜 @v2rayng_configsss";
 
   return { plain, html, count: configs.length, configs: [...configs] };
 }
-function splitIntoGroups(configs, operators, date, firstNumber, codeMode) {
+function splitIntoGroups(configs, operators, date, firstNumber, firstMessageNumber, codeMode) {
   const groups = [];
   let current = [];
   for (const config of configs) {
     const candidate = [...current, config];
     const offset = groups.reduce((sum, group) => sum + group.count, 0);
-    const candidateMessage = createMessage(candidate, firstNumber + offset, groups.length + 1, date, operators, codeMode);
+    const candidateMessage = createMessage(candidate, firstNumber + offset, firstMessageNumber + groups.length, date, operators, codeMode);
     if (candidate.length > MAX_CONFIGS || (current.length && candidateMessage.html.length > MAX_MESSAGE)) {
       const currentOffset = groups.reduce((sum, group) => sum + group.count, 0);
-      groups.push(createMessage(current, firstNumber + currentOffset, groups.length + 1, date, operators, codeMode));
+      groups.push(createMessage(current, firstNumber + currentOffset, firstMessageNumber + groups.length, date, operators, codeMode));
       current = [config];
     } else current = candidate;
     const currentOffset = groups.reduce((sum, group) => sum + group.count, 0);
-    const single = createMessage(current, firstNumber + currentOffset, groups.length + 1, date, operators, codeMode);
+    const single = createMessage(current, firstNumber + currentOffset, firstMessageNumber + groups.length, date, operators, codeMode);
     if (current.length === 1 && single.html.length > MAX_MESSAGE) {
       throw new Error("یک کانفیگ به‌تنهایی از محدودیت طول پیام تلگرام بیشتر است.");
     }
   }
   if (current.length) {
     const offset = groups.reduce((sum, group) => sum + group.count, 0);
-    groups.push(createMessage(current, firstNumber + offset, groups.length + 1, date, operators, codeMode));
+    groups.push(createMessage(current, firstNumber + offset, firstMessageNumber + groups.length, date, operators, codeMode));
   }
   return groups;
 }
@@ -258,18 +253,21 @@ function build() {
   const savedNext = Number(localStorage.getItem("v2ray-seq-" + dayKey) || "0") + 1;
   const requestedStart = Number($("startNumber").value);
   const firstNumber = Number.isInteger(requestedStart) && requestedStart > 0 ? requestedStart : savedNext;
+  const savedMessageNext = Number(localStorage.getItem("v2ray-message-seq-" + dayKey) || "0") + 1;
+  const requestedMessageStart = Number($("startMessageNumber").value);
+  const firstMessageNumber = Number.isInteger(requestedMessageStart) && requestedMessageStart > 0 ? requestedMessageStart : savedMessageNext;
   const codeMode = $("codeMode").checked;
   try {
-    const groups = splitIntoGroups(configs, operators, persianDate(), firstNumber, codeMode);
+    const groups = splitIntoGroups(configs, operators, persianDate(), firstNumber, firstMessageNumber, codeMode);
     const sentSet = new Set(readSentConfigs(dayKey));
     const duplicates = configs.filter(config => sentSet.has(normalizeConfig(config)));
     state.configs = configs; state.groups = groups;
     state.plainMessages = groups.map(group => group.plain);
     state.htmlMessages = groups.map(group => group.html);
     state.duplicates = duplicates;
-    state.firstNumber = firstNumber; state.dayKey = dayKey;
+    state.firstNumber = firstNumber; state.firstMessageNumber = firstMessageNumber; state.dayKey = dayKey;
     $("parseStatus").textContent = configs.length + " کانفیگ شناسایی شد؛ شماره‌گذاری از " +
-      firstNumber + " شروع می‌شود." + (duplicates.length ? " هشدار: " + duplicates.length + " کانفیگ قبلاً امروز ارسال شده است." : " تکراریِ ارسال‌شده‌ای پیدا نشد.");
+      firstNumber + " شروع می‌شود؛ شماره پیام‌ها از " + firstMessageNumber + " آغاز می‌شود." + (duplicates.length ? " هشدار: " + duplicates.length + " کانفیگ قبلاً امروز ارسال شده است." : " تکراریِ ارسال‌شده‌ای پیدا نشد.");
     $("countBadge").textContent = groups.length + " پیام · " + configs.length + " کانفیگ";
     $("copyAllBtn").disabled = false;
     renderMessages();
@@ -317,6 +315,7 @@ $("clearDataBtn").addEventListener("click", () => {
   $("configsInput").value = "";
   $("adminKey").value = "";
   $("startNumber").value = "1";
+  $("startMessageNumber").value = "1";
   $("parseStatus").textContent = "همه داده‌های محلی پاک شدند.";
   $("sendStatus").textContent = "";
   state.groups=[]; state.htmlMessages=[]; state.plainMessages=[]; state.configs=[];
@@ -369,6 +368,7 @@ $("sendAllBtn").addEventListener("click", async () => {
       state.sentCount = i + 1;
       const sentConfigs = state.groups.slice(0, state.sentCount).reduce((sum, item) => sum + item.count, 0);
       localStorage.setItem("v2ray-seq-" + state.dayKey, String(state.firstNumber + sentConfigs - 1));
+      localStorage.setItem("v2ray-message-seq-" + state.dayKey, String(state.firstMessageNumber + i));
       if (i < state.htmlMessages.length - 1) await new Promise(resolve => setTimeout(resolve, 1100));
     }
     state.sent = true;

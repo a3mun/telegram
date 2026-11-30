@@ -157,10 +157,25 @@ function renderMessages() {
     const head = document.createElement("div");
     const pre = document.createElement("pre");
     const row = document.createElement("div");
+    const configList = document.createElement("div");
     const copy = document.createElement("button");
     card.className = "message"; head.className = "message-head";
     head.textContent = "پیام " + (index + 1) + " · " + state.groups[index].count + " کانفیگ";
     pre.textContent = message; row.className = "row";
+    configList.className = "config-copy-list";
+    state.groups[index].configs.forEach((config, configIndex) => {
+      const item = document.createElement("button");
+      item.className = "secondary";
+      item.textContent = "کپی کانفیگ " + (state.firstNumber + state.groups.slice(0,index).reduce((n,g)=>n+g.count,0) + configIndex);
+      item.addEventListener("click", async () => {
+        try {
+          const renamed = renameConfig(config, persianDate(), state.firstNumber + state.groups.slice(0,index).reduce((n,g)=>n+g.count,0) + configIndex);
+          await navigator.clipboard.writeText(renamed);
+          item.textContent = "کپی شد ✓";
+        } catch { item.textContent = "خطا در کپی"; }
+      });
+      configList.append(item);
+    });
     copy.className = "secondary"; copy.textContent = "کپی پیام";
     copy.addEventListener("click", async () => {
       try { await navigator.clipboard.writeText(message); copy.textContent = "کپی شد ✓"; }
@@ -173,7 +188,7 @@ function renderMessages() {
       try { await navigator.clipboard.writeText(state.groups[index].configs.map((c, i) => renameConfig(c, persianDate(), state.firstNumber + state.groups.slice(0,index).reduce((n,g)=>n+g.count,0) + i)).join("\\n")); copyConfigs.textContent = "کپی شد ✓"; }
       catch { copyConfigs.textContent = "کپی انجام نشد"; }
     });
-    row.append(copy, copyConfigs); card.append(head, pre, row); host.append(card);
+    row.append(copy, copyConfigs); card.append(head, pre, configList, row); host.append(card);
   });
 }
 function setDuplicateUI() {

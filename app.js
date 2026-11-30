@@ -106,16 +106,14 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
   const plain = [
     header,
     configQuotePlain,
-    operatorQuotePlain,
-    topicTags.join(" "),
+    operatorQuotePlain + "\\n" + topicTags.join(" "),
     "@v2rayng_configsss"
   ].filter(Boolean).join("\n");
 
   const html = [
     escapeHtml(header),
     codeMode ? "<pre>" + configQuoteHtml + "</pre>" : "<blockquote expandable>" + configQuoteHtml + "</blockquote>",
-    "<blockquote>" + operatorQuoteHtml + "</blockquote>",
-    topicTags.map(escapeHtml).join(" "),
+    "<blockquote>" + operatorQuoteHtml + "</blockquote>\\n" + topicTags.map(escapeHtml).join(" "),
     "@v2rayng_configsss"
   ].filter(Boolean).join("\n");
 
@@ -134,7 +132,7 @@ function splitIntoGroups(configs, operators, date, firstNumber, codeMode) {
       current = [config];
     } else current = candidate;
     const currentOffset = groups.reduce((sum, group) => sum + group.count, 0);
-    const single = createMessage(current, firstNumber + currentOffset, groups.length + 1, date, operators);
+    const single = createMessage(current, firstNumber + currentOffset, groups.length + 1, date, operators, codeMode);
     if (current.length === 1 && single.html.length > MAX_MESSAGE) {
       throw new Error("یک کانفیگ به‌تنهایی از محدودیت طول پیام تلگرام بیشتر است.");
     }
@@ -202,9 +200,12 @@ function build() {
     return;
   }
   const dayKey = localDayKey();
-  const firstNumber = Number(localStorage.getItem("v2ray-seq-" + dayKey) || "0") + 1;
+  const savedNext = Number(localStorage.getItem("v2ray-seq-" + dayKey) || "0") + 1;
+  const requestedStart = Number($("startNumber").value);
+  const firstNumber = Number.isInteger(requestedStart) && requestedStart > 0 ? requestedStart : savedNext;
+  const codeMode = $("codeMode").checked;
   try {
-    const groups = splitIntoGroups(configs, operators, persianDate(), firstNumber);
+    const groups = splitIntoGroups(configs, operators, persianDate(), firstNumber, codeMode);
     const sentSet = new Set(readSentConfigs(dayKey));
     const duplicates = configs.filter(config => sentSet.has(normalizeConfig(config)));
     state.configs = configs; state.groups = groups;
@@ -215,7 +216,6 @@ function build() {
     $("parseStatus").textContent = configs.length + " کانفیگ شناسایی شد؛ شماره‌گذاری از " +
       firstNumber + " شروع می‌شود." + (duplicates.length ? " هشدار: " + duplicates.length + " کانفیگ قبلاً امروز ارسال شده است." : " تکراریِ ارسال‌شده‌ای پیدا نشد.");
     $("countBadge").textContent = groups.length + " پیام · " + configs.length + " کانفیگ";
-    $("copyAllBtn").disabled = false;
     $("copyAllBtn").disabled = false;
     renderMessages();
     setDuplicateUI();

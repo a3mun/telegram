@@ -17,9 +17,12 @@ const TAGS = [
   "#اندروید", "#ios", "#proxy"
 ];
 const OP_TAG = {
-  "ایرانسل": "#ایرانسل", "مخابرات": "#مخابرات",
-  "رایتل": "#رایتل", "همراه_اول": "#همراه_اول"
+  "ایرانسل": { tag: "#ایرانسل", emoji: "🟡" },
+  "مخابرات": { tag: "#مخابرات", emoji: "⚪" },
+  "رایتل": { tag: "#رایتل", emoji: "🟣" },
+  "همراه_اول": { tag: "#همراه_اول", emoji: "🔵" }
 };
+const NUMBER_EMOJI = ["0️⃣","1️⃣","2️⃣","3️⃣","4️⃣","5️⃣","6️⃣","7️⃣","8️⃣","9️⃣"];
 const MAX_MESSAGE = 3900;
 const MAX_CONFIGS = 8;
 const CHANNEL_TITLE = "V2Ray Configs";
@@ -76,19 +79,45 @@ function pickTags() {
 function selectedOperators() {
   return [...document.querySelectorAll("[data-operator]:checked")].map(input => input.dataset.operator);
 }
+function numberEmoji(number) {
+  return String(number).split("").map(digit => NUMBER_EMOJI[Number(digit)] || digit).join("");
+}
 function createMessage(configs, startNumber, messageNumber, date, operators) {
+  // Keep every connection URI byte-for-byte intact: no prefix, suffix, or inline rename.
   const configLines = [];
   configs.forEach((config, index) => {
-    configLines.push("❯ " + config + "\n" + CHANNEL_TITLE + " | " + date + " | " + (startNumber + index));
+    configLines.push(config + "\n" + CHANNEL_TITLE + " | " + date + " | (" + (startNumber + index) + ")");
   });
-  const operatorLine = operators.map(name => OP_TAG[name]).filter(Boolean).join(" ");
+
+  const selected = operators.map(name => OP_TAG[name]).filter(Boolean);
+  const operatorLine = selected.map(item => item.tag).join(" ");
+  const operatorEmoji = selected.map(item => item.emoji).join("");
   const topicTags = pickTags();
-  const quotePlain = [configLines.join("\n"), operatorLine].filter(Boolean).join("\n");
-  const quoteHtml = [configLines.map(escapeHtml).join("\n"), escapeHtml(operatorLine)].filter(Boolean).join("\n");
-  const header = MESSAGE_DOT + " پیام شماره " + toEnglishDigits(messageNumber);
-  const plain = [header, quotePlain, topicTags.join(" "), "@v2rayng_configsss"].filter(Boolean).join("\n");
-  const html = [escapeHtml(header), "<blockquote expandable>" + quoteHtml + "</blockquote>",
-    topicTags.map(escapeHtml).join(" "), "@v2rayng_configsss"].filter(Boolean).join("\n");
+
+  const configQuotePlain = configLines.join("\n");
+  const configQuoteHtml = configLines.map(escapeHtml).join("\n");
+  const operatorQuotePlain = operatorLine;
+  const operatorQuoteHtml = escapeHtml(operatorLine);
+  const header = operatorEmoji + numberEmoji(messageNumber);
+
+  // The operator hashtags get their own quote immediately after the config quote.
+  // Two spaces separate operator hashtags from the general topic hashtags.
+  const plain = [
+    header,
+    configQuotePlain,
+    operatorQuotePlain,
+    topicTags.join("  "),
+    "@v2rayng_configsss"
+  ].filter(Boolean).join("\n");
+
+  const html = [
+    escapeHtml(header),
+    "<blockquote expandable>" + configQuoteHtml + "</blockquote>",
+    "<blockquote>" + operatorQuoteHtml + "</blockquote>",
+    topicTags.map(escapeHtml).join("  "),
+    "@v2rayng_configsss"
+  ].filter(Boolean).join("\n");
+
   return { plain, html, count: configs.length, configs: [...configs] };
 }
 function splitIntoGroups(configs, operators, date, firstNumber) {

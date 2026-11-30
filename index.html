@@ -12,7 +12,6 @@
 <div class="section-title"><span class="step">۱</span><h2>کانفیگ‌ها</h2></div>
 <p class="hint">کانفیگ‌ها را در کادر بچسبانید؛ لازم نیست بین لینک‌ها خط خالی بگذارید. لینک‌های VMess، VLESS، Trojan و Shadowsocks پشتیبانی می‌شوند.</p>
 <textarea id="configsInput" rows="8" spellcheck="false" placeholder="vmess://...&#10;vless://...&#10;trojan://..."></textarea>
-<label class="field">نام کانال در متن هر کانفیگ<input id="channelTitle" value="V2Ray Configs 🛜 | Free VPN 🧑‍💻" maxlength="80"></label>
 <div class="field"><span class="field-label">اپراتورها / نوع اینترنت</span>
 <label class="check all-check"><input id="allOperators" type="checkbox" checked><span>🌐 همه اینترنت‌ها</span></label>
 <div class="operator-grid" id="operatorChoices">
@@ -25,16 +24,16 @@
 </section>
 <section class="panel">
 <div class="section-title"><span class="step">۲</span><h2>اتصال امن تلگرام</h2></div>
-<p class="hint">توکن ربات فقط در Cloudflare ذخیره می‌شود. اینجا فقط آدرس Worker و همان کلید خصوصی ADMIN_KEY را وارد کنید.</p>
-<label class="field">آدرس Cloudflare Worker<input id="workerUrl" type="url" inputmode="url" placeholder="https://telegram.example.workers.dev" autocomplete="url"></label>
+<p class="hint">آدرس Worker به‌صورت ثابت تنظیم شده است. فقط کلید خصوصی ADMIN_KEY را وارد کنید؛ توکن ربات در Cloudflare باقی می‌ماند.</p>
+<p class="hint">Worker: <code>https://telegram.sichoplus.workers.dev</code></p>
 <label class="field">کلید دسترسی (ADMIN_KEY)<input id="adminKey" type="password" autocomplete="off" placeholder="کلید خصوصی تنظیم‌شده در Cloudflare"></label>
 <div class="row wrap"><button id="testWorkerBtn" class="secondary">بررسی اتصال Worker</button><span id="workerStatus" class="hint status-text" aria-live="polite"></span></div>
 </section>
 <section class="panel">
 <div class="row between wrap section-heading"><div class="section-title"><span class="step">۳</span><h2>پیش‌نمایش پیام‌ها</h2></div><span id="countBadge" class="badge">۰ پیام</span></div>
-<p class="hint">در هر پیام حداکثر ۸ کانفیگ قرار می‌گیرد. هشتگ اپراتورها فقط یک‌بار، در خط جداگانه و پیش از هشتگ‌های موضوعی می‌آید.</p>
+<p class="hint">در هر پیام حداکثر ۸ کانفیگ قرار می‌گیرد. کانفیگ‌های ارسال‌شده در همان روز شناسایی می‌شوند؛ ارسال موارد تکراری فقط با تأیید شما ممکن است.</p>
 <div id="messages" class="messages empty">هنوز پیامی ساخته نشده است.</div>
-<div class="row wrap actions"><button id="copyAllBtn" class="secondary" disabled>کپی همه پیام‌ها</button><button id="sendAllBtn" class="send" disabled>ارسال همه پیام‌ها</button></div>
+<div class="row wrap actions"><button id="copyAllBtn" class="secondary" disabled>کپی همه پیام‌ها</button><button id="allowDuplicatesBtn" class="secondary" hidden>اجازه ارسال کانفیگ‌های تکراری</button><button id="sendAllBtn" class="send" disabled>ارسال همه پیام‌ها</button></div>
 <p id="sendStatus" class="hint" aria-live="polite"></p>
 </section>
 <footer>ارسال فقط با تأیید شما انجام می‌شود. ربات باید در کانال @v2rayng_configsss ادمین و دارای مجوز ارسال پیام باشد.</footer>

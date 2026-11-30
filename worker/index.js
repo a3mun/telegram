@@ -23,6 +23,7 @@ export default {async fetch(request,env){
   const telegramResponse=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.CHANNEL_ID,text:html,parse_mode:"HTML",disable_web_page_preview:true})});
   const result=await telegramResponse.json();
   if(!telegramResponse.ok||!result.ok)return json({ok:false,error:result.description||"Telegram API error."},502,cors);
-  return json({ok:true,message_id:result.result?.message_id},200,cors);
+  const sent=result.result||{};
+  return json({ok:true,message_id:sent.message_id,chat:{id:sent.chat?.id,title:sent.chat?.title||"",username:sent.chat?.username||""},date:sent.date||null},200,cors);
  }catch{return json({ok:false,error:"Could not reach Telegram API from Worker."},502,cors)}
 }};

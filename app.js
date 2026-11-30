@@ -190,7 +190,7 @@ function renderMessages() {
     const configList = document.createElement("div");
     const copy = document.createElement("button");
     card.className = "message"; head.className = "message-head";
-    head.textContent = "پیام " + (index + 1) + " · " + state.groups[index].count + " کانفیگ";
+    head.textContent = "پیام " + (state.firstMessageNumber + index) + " · " + state.groups[index].count + " کانفیگ";
     pre.textContent = message; row.className = "row";
     configList.className = "config-copy-list";
     state.groups[index].configs.forEach((config, configIndex) => {

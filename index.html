@@ -1,47 +1,41 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#101827">
-  <meta name="description" content="قالب‌بندی و ارسال دستی کانفیگ‌های V2Ray به کانال تلگرام">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css">
-  <title>V2Ray Telegram Publisher</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101827">
+<meta name="description" content="قالب‌بندی و ارسال دستی کانفیگ‌های V2Ray به کانال تلگرام">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css">
+<title>مدیریت انتشار کانفیگ</title>
 </head>
-<body>
-  <main class="app">
-    <header class="top">
-      <div class="logo">🛜</div>
-      <div><h1>مدیریت انتشار کانفیگ</h1><p>تبدیل کانفیگ‌ها به پیام آماده تلگرام</p></div>
-      <span id="offlineBadge" class="badge">در حال بررسی اتصال…</span>
-    </header>
-    <section class="panel">
-      <h2>۱. وارد کردن کانفیگ‌ها</h2>
-      <p class="hint">لینک‌ها را هر طور که هستند بچسبانید؛ حتی اگر پشت‌سرهم باشند یا به شکل <code>vless\\://</code> نوشته شده باشند.</p>
-      <textarea id="configsInput" rows="8" placeholder="vmess://...&#10;vless://...&#10;trojan://..."></textarea>
-      <div class="row wrap">
-        <label class="field grow">اپراتور<select id="operator"><option value="ایرانسل">🟡 ایرانسل</option><option value="مخابرات">⚪ مخابرات</option><option value="رایتل">🟣 رایتل</option><option value="همراه_اول">🔵 همراه اول</option></select></label>
-        <label class="field grow">نام کانال در متن<input id="channelTitle" value="V2Ray Configs 🛜 | Free VPN 🧑‍💻" maxlength="80"></label>
-      </div>
-      <div class="row wrap"><button id="buildBtn" class="primary">ساخت پیام‌ها</button><button id="clearBtn" class="secondary">پاک کردن ورودی</button><span id="parseStatus" class="hint"></span></div>
-    </section>
-    <section class="panel">
-      <h2>۲. اتصال ارسال تلگرام</h2>
-      <p class="hint">آدرس Worker و کلید دسترسی را وارد کنید. کلید فقط تا وقتی این صفحه باز است در حافظه می‌ماند و ذخیره نمی‌شود.</p>
-      <label class="field">آدرس Cloudflare Worker<input id="workerUrl" inputmode="url" placeholder="https://your-worker.your-subdomain.workers.dev"></label>
-      <label class="field">کلید دسترسی (ADMIN_KEY)<input id="adminKey" type="password" autocomplete="off" placeholder="کلیدی که هنگام راه‌اندازی Worker تعیین می‌کنید"></label>
-      <p class="hint">توکن ربات تلگرام داخل Worker نگهداری می‌شود و در این برنامه یا گوشی قرار نمی‌گیرد.</p>
-    </section>
-    <section class="panel">
-      <div class="row between wrap"><h2>۳. پیش‌نمایش پیام‌ها</h2><span id="countBadge" class="badge">۰ پیام</span></div>
-      <div id="messages" class="messages empty">هنوز پیامی ساخته نشده است.</div>
-      <div class="row wrap actions"><button id="copyAllBtn" class="secondary" disabled>کپی همه پیام‌ها</button><button id="sendAllBtn" class="send" disabled>ارسال دستی همه پیام‌ها</button></div>
-      <p id="sendStatus" class="hint" aria-live="polite"></p>
-    </section>
-    <footer>این برنامه فقط پیام‌ها را می‌سازد و با تأیید شما ارسال می‌کند. برای ارسال، ربات باید در کانال ادمین و دارای مجوز انتشار پیام باشد.</footer>
-  </main>
-  <script src="./app.js"></script>
-</body>
-</html>
+<body><main class="app">
+<header class="top"><div class="logo" aria-hidden="true">🛜</div><div class="brand"><h1>مدیریت انتشار کانفیگ</h1><p>ساخت، بازبینی و ارسال کانفیگ به تلگرام</p></div><span id="offlineBadge" class="badge">در حال بررسی اتصال…</span></header>
+<section class="panel">
+<div class="section-title"><span class="step">۱</span><h2>کانفیگ‌ها</h2></div>
+<p class="hint">کانفیگ‌ها را در کادر بچسبانید؛ لازم نیست بین لینک‌ها خط خالی بگذارید. لینک‌های VMess، VLESS، Trojan و Shadowsocks پشتیبانی می‌شوند.</p>
+<textarea id="configsInput" rows="8" spellcheck="false" placeholder="vmess://...&#10;vless://...&#10;trojan://..."></textarea>
+<label class="field">نام کانال در متن هر کانفیگ<input id="channelTitle" value="V2Ray Configs 🛜 | Free VPN 🧑‍💻" maxlength="80"></label>
+<div class="field"><span class="field-label">اپراتورها / نوع اینترنت</span>
+<label class="check all-check"><input id="allOperators" type="checkbox" checked><span>🌐 همه اینترنت‌ها</span></label>
+<div class="operator-grid" id="operatorChoices">
+<label class="check"><input type="checkbox" data-operator="ایرانسل" checked><span>🟡 ایرانسل</span></label>
+<label class="check"><input type="checkbox" data-operator="مخابرات" checked><span>⚪ مخابرات</span></label>
+<label class="check"><input type="checkbox" data-operator="رایتل" checked><span>🟣 رایتل</span></label>
+<label class="check"><input type="checkbox" data-operator="همراه_اول" checked><span>🔵 همراه اول</span></label>
+</div><p class="hint">می‌توانید یک یا چند اپراتور را انتخاب کنید. «همه اینترنت‌ها» هر چهار مورد را فعال می‌کند.</p></div>
+<div class="row wrap"><button id="buildBtn" class="primary">ساخت پیش‌نمایش</button><button id="clearBtn" class="secondary">پاک کردن ورودی</button><span id="parseStatus" class="hint status-text" aria-live="polite"></span></div>
+</section>
+<section class="panel">
+<div class="section-title"><span class="step">۲</span><h2>اتصال امن تلگرام</h2></div>
+<p class="hint">توکن ربات فقط در Cloudflare ذخیره می‌شود. اینجا فقط آدرس Worker و همان کلید خصوصی ADMIN_KEY را وارد کنید.</p>
+<label class="field">آدرس Cloudflare Worker<input id="workerUrl" type="url" inputmode="url" placeholder="https://telegram.example.workers.dev" autocomplete="url"></label>
+<label class="field">کلید دسترسی (ADMIN_KEY)<input id="adminKey" type="password" autocomplete="off" placeholder="کلید خصوصی تنظیم‌شده در Cloudflare"></label>
+<div class="row wrap"><button id="testWorkerBtn" class="secondary">بررسی اتصال Worker</button><span id="workerStatus" class="hint status-text" aria-live="polite"></span></div>
+</section>
+<section class="panel">
+<div class="row between wrap section-heading"><div class="section-title"><span class="step">۳</span><h2>پیش‌نمایش پیام‌ها</h2></div><span id="countBadge" class="badge">۰ پیام</span></div>
+<p class="hint">در هر پیام حداکثر ۸ کانفیگ قرار می‌گیرد. هشتگ اپراتورها فقط یک‌بار، در خط جداگانه و پیش از هشتگ‌های موضوعی می‌آید.</p>
+<div id="messages" class="messages empty">هنوز پیامی ساخته نشده است.</div>
+<div class="row wrap actions"><button id="copyAllBtn" class="secondary" disabled>کپی همه پیام‌ها</button><button id="sendAllBtn" class="send" disabled>ارسال همه پیام‌ها</button></div>
+<p id="sendStatus" class="hint" aria-live="polite"></p>
+</section>
+<footer>ارسال فقط با تأیید شما انجام می‌شود. ربات باید در کانال @v2rayng_configsss ادمین و دارای مجوز ارسال پیام باشد.</footer>
+</main><script src="./app.js"></script></body></html>

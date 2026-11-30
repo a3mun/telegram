@@ -20,7 +20,7 @@ export default {async fetch(request,env){
  const html=typeof body.html==="string"?body.html:"";
  if(!html.trim()||html.length>3900)return json({ok:false,error:"Message is empty or too long (max 3900 characters)."},400,cors);
  try{
-  const telegramResponse=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.CHANNEL_ID,text:html,parse_mode:"HTML",disable_web_page_preview:true})});
+  const telegramResponse=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.CHANNEL_ID,text:html,parse_mode:"HTML",disable_web_page_preview:true,disable_notification:true})});
   const result=await telegramResponse.json();
   if(!telegramResponse.ok||!result.ok)return json({ok:false,error:result.description||"Telegram API error."},502,cors);
   const sent=result.result||{};

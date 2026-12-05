@@ -22,7 +22,7 @@
 </div><p class="hint">می‌توانید یک یا چند اپراتور را انتخاب کنید. «همه اینترنت‌ها» هر چهار مورد را فعال می‌کند.</p></div>
 <div class="field"><label for="startNumber">شماره شروع کانفیگ‌ها</label><input id="startNumber" type="number" min="1" step="1" placeholder="خودکار؛ یا عدد دلخواه"></div>
 <div class="field"><label for="startMessageNumber">شماره شروع پیام‌ها</label><input id="startMessageNumber" type="number" min="1" step="1" placeholder="خودکار؛ یا عدد دلخواه"></div>
-<label class="check"><input id="codeMode" type="checkbox"><span>حالت Mono (فقط برای تعداد کم؛ هر کانفیگ در بلوک جداگانه و قابل کپی در تلگرام)</span></label>
+<label class="check"><input id="codeMode" type="checkbox"><span>حالت Mono (همه کانفیگ‌ها در یک بلوک کد یکپارچه و قابل کپی)</span></label>
 <div class="row wrap"><button id="buildBtn" class="primary">ساخت پیش‌نمایش</button><button id="clearBtn" class="secondary">پاک کردن ورودی</button><button id="clearDataBtn" class="secondary">پاک کردن کل داده‌ها</button><span id="parseStatus" class="hint status-text" aria-live="polite"></span></div>
 </section>
 <section class="panel">
@@ -36,7 +36,7 @@
 <div class="row between wrap section-heading"><div class="section-title"><span class="step">۳</span><h2>پیش‌نمایش پیام‌ها</h2></div><span id="countBadge" class="badge">۰ پیام</span></div>
 <p class="hint">در هر پیام حداکثر ۸ کانفیگ قرار می‌گیرد. کانفیگ‌های ارسال‌شده در همان روز شناسایی می‌شوند؛ ارسال موارد تکراری فقط با تأیید شما ممکن است.</p>
 <div id="messages" class="messages empty">هنوز پیامی ساخته نشده است.</div>
-<div class="row wrap actions"><button id="copyAllBtn" class="secondary" disabled>کپی همه پیام‌ها</button><button id="allowDuplicatesBtn" class="secondary" hidden>اجازه ارسال کانفیگ‌های تکراری</button><button id="sendAllBtn" class="send" disabled>ارسال همه پیام‌ها</button></div>
+<div class="row wrap actions"><button id="copyAllBtn" class="secondary" disabled>کپی همه پیام‌ها</button><button id="allowDuplicatesBtn" class="secondary" hidden>اجازه ارسال کانفیگ‌های تکراری</button><button id="sendAllBtn" class="send" disabled>ارسال همه پیام‌ها به‌ترتیب</button></div>
 <p id="sendStatus" class="hint" aria-live="polite"></p>
 </section>
 <footer>ارسال فقط با تأیید شما انجام می‌شود. ربات باید در کانال @v2rayng_configsss ادمین و دارای مجوز ارسال پیام باشد.</footer>

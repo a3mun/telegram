@@ -5,7 +5,8 @@ const $ = id => document.getElementById(id);
 const WORKER_URL = "https://telegram.sichoplus.workers.dev";
 const state = {
   groups: [], htmlMessages: [], plainMessages: [], configs: [],
-  sent: false, sentCount: 0, firstNumber: 1, firstMessageNumber: 1, dayKey: "",
+  sent: false, sentCount: 0, sentIndices: new Set(), sendingIndices: new Set(),
+  firstNumber: 1, firstMessageNumber: 1, dayKey: "",
   duplicates: [], allowDuplicates: false
 };
 
@@ -128,7 +129,11 @@ function createMessage(configs, startNumber, messageNumber, date, operators, cod
   const configCodeHtml = codeMode
     ? "<pre>" + escapeHtml(configLines.join("\n")) + "</pre>"
     : "<code>" + escapeHtml(configLines.join("\n")) + "</code>";
-  const configQuoteHtml = "<blockquote expandable>" + configCodeHtml + "</blockquote>";
+  // Telegram HTML does not reliably support PRE nested inside BLOCKQUOTE.
+  // Mono uses one standalone PRE block; normal mode keeps the expandable quote.
+  const configQuoteHtml = codeMode
+    ? configCodeHtml
+    : "<blockquote expandable>" + configCodeHtml + "</blockquote>";
   const operatorQuotePlain = operatorLine;
   const operatorQuoteHtml = operatorLine ? "<blockquote>" + escapeHtml(operatorLine) + "</blockquote>" : "";
   const header = numberEmoji(messageNumber) + " " + operatorEmoji;
@@ -218,21 +223,38 @@ function renderMessages() {
       try { await navigator.clipboard.writeText(state.groups[index].configs.map((c, i) => renameConfig(c, persianDate(), state.firstNumber + state.groups.slice(0,index).reduce((n,g)=>n+g.count,0) + i)).join("\n")); copyConfigs.textContent = "کپی شد ✓"; }
       catch { copyConfigs.textContent = "کپی انجام نشد"; }
     });
-    row.append(copy, copyConfigs); card.append(head, pre, configList, row); host.append(card);
+    const sendOne = document.createElement("button");
+    sendOne.className = "send";
+    sendOne.dataset.sendIndex = String(index);
+    sendOne.textContent = "ارسال پیام " + (state.firstMessageNumber + index) + " به تلگرام";
+    sendOne.addEventListener("click", () => sendSingleMessage(index));
+    row.append(copy, copyConfigs, sendOne);
+    card.append(head, pre, configList, row); host.append(card);
   });
 }
 function setDuplicateUI() {
   const button = $("allowDuplicatesBtn");
   const send = $("sendAllBtn");
+  const blockedByDuplicates = state.duplicates.length > 0 && !state.allowDuplicates;
+  const pending = state.htmlMessages.length - state.sentIndices.size;
   if (button) button.hidden = state.duplicates.length === 0 || state.allowDuplicates;
-  if (send) send.disabled = !state.htmlMessages.length || state.sent ||
-    (state.duplicates.length > 0 && !state.allowDuplicates);
+  if (send) send.disabled = pending <= 0 || state.sendingIndices.size > 0 || blockedByDuplicates;
+  document.querySelectorAll("[data-send-index]").forEach(element => {
+    const index = Number(element.dataset.sendIndex);
+    const alreadySent = state.sentIndices.has(index);
+    const sending = state.sendingIndices.has(index);
+    element.disabled = alreadySent || sending || blockedByDuplicates;
+    element.textContent = alreadySent ? "ارسال شد ✓" : sending ? "در حال ارسال…" :
+      "ارسال پیام " + (state.firstMessageNumber + index) + " به تلگرام";
+  });
 }
 function build() {
   $("parseStatus").textContent = "";
   $("sendStatus").textContent = "";
   state.allowDuplicates = false;
   state.sentCount = 0;
+  state.sentIndices = new Set();
+  state.sendingIndices = new Set();
   state.sent = false;
   const configs = extractConfigs($("configsInput").value);
   state.groups = []; state.htmlMessages = []; state.plainMessages = [];
@@ -319,7 +341,8 @@ $("clearDataBtn").addEventListener("click", () => {
   $("parseStatus").textContent = "همه داده‌های محلی پاک شدند.";
   $("sendStatus").textContent = "";
   state.groups=[]; state.htmlMessages=[]; state.plainMessages=[]; state.configs=[];
-  state.duplicates=[]; state.sent=false; state.sentCount=0; state.allowDuplicates=false;
+  state.duplicates=[]; state.sent=false; state.sentCount=0;
+  state.sentIndices=new Set(); state.sendingIndices=new Set(); state.allowDuplicates=false;
   $("copyAllBtn").disabled=true; $("sendAllBtn").disabled=true;
   $("countBadge").textContent="۰ پیام"; renderMessages(); setDuplicateUI();
 });
@@ -349,43 +372,78 @@ $("allowDuplicatesBtn").addEventListener("click", () => {
   setDuplicateUI();
   $("sendStatus").textContent = "ارسال تکراری‌ها فقط برای همین پیش‌نمایش مجاز شد.";
 });
-$("sendAllBtn").addEventListener("click", async () => {
-  if (!state.htmlMessages.length || state.sent) return;
+async function recordSuccessfulSend(index, receipt) {
+  state.sentIndices.add(index);
+  state.sentCount = state.sentIndices.size;
+  state.sent = state.sentCount === state.htmlMessages.length;
+  const group = state.groups[index];
+  rememberSentConfigs(group.configs, state.dayKey);
+
+  const groupOffset = state.groups.slice(0, index).reduce((sum, item) => sum + item.count, 0);
+  const lastConfigNumber = state.firstNumber + groupOffset + group.count - 1;
+  const lastMessageNumber = state.firstMessageNumber + index;
+  const savedConfigNumber = Number(localStorage.getItem("v2ray-seq-" + state.dayKey) || "0");
+  const savedMessageNumber = Number(localStorage.getItem("v2ray-message-seq-" + state.dayKey) || "0");
+  localStorage.setItem("v2ray-seq-" + state.dayKey, String(Math.max(savedConfigNumber, lastConfigNumber)));
+  localStorage.setItem("v2ray-message-seq-" + state.dayKey, String(Math.max(savedMessageNumber, lastMessageNumber)));
+
+  const destination = receipt?.chat?.title || receipt?.chat?.username || "کانال تنظیم‌شده در Worker";
+  const idText = receipt?.message_id ? " · شناسه پیام تلگرام: " + receipt.message_id : "";
+  $("sendStatus").textContent = "ارسال پیام " + lastMessageNumber + " تأیید شد ✓ مقصد: " + destination + idText;
+  renderMessages();
+  setDuplicateUI();
+}
+
+async function sendSingleMessage(index) {
+  if (!state.htmlMessages[index] || state.sentIndices.has(index) || state.sendingIndices.has(index)) return;
   if (state.duplicates.length && !state.allowDuplicates) return;
-  if (!confirm("پیام‌های باقی‌مانده (" + (state.htmlMessages.length - state.sentCount) +
-    ") به کانال @v2rayng_configsss ارسال شوند؟")) return;
-  $("sendAllBtn").disabled = true;
-  let completedThisRun = 0;
-  const deliveryReceipts = [];
+  if (!confirm("پیام " + (state.firstMessageNumber + index) + " به کانال @v2rayng_configsss ارسال شود؟")) return;
+
+  state.sendingIndices.add(index);
+  setDuplicateUI();
+  $("sendStatus").textContent = "در حال ارسال پیام " + (state.firstMessageNumber + index) + "…";
   try {
-    for (let i = state.sentCount; i < state.htmlMessages.length; i++) {
-      $("sendStatus").textContent = "در حال ارسال پیام " + (i + 1) + " از " + state.htmlMessages.length + "…";
-      const receipt = await sendMessage(i);
-      deliveryReceipts.push(receipt);
-      completedThisRun++;
-      const group = state.groups[i];
-      rememberSentConfigs(group.configs, state.dayKey);
-      state.sentCount = i + 1;
-      const sentConfigs = state.groups.slice(0, state.sentCount).reduce((sum, item) => sum + item.count, 0);
-      localStorage.setItem("v2ray-seq-" + state.dayKey, String(state.firstNumber + sentConfigs - 1));
-      localStorage.setItem("v2ray-message-seq-" + state.dayKey, String(state.firstMessageNumber + i));
-      if (i < state.htmlMessages.length - 1) await new Promise(resolve => setTimeout(resolve, 1100));
+    const receipt = await sendMessage(index);
+    await recordSuccessfulSend(index, receipt);
+  } catch (error) {
+    $("sendStatus").textContent = "ارسال پیام " + (state.firstMessageNumber + index) + " انجام نشد: " + error.message;
+  } finally {
+    state.sendingIndices.delete(index);
+    setDuplicateUI();
+  }
+}
+
+$("sendAllBtn").addEventListener("click", async () => {
+  const pending = state.htmlMessages.map((_, index) => index).filter(index => !state.sentIndices.has(index));
+  if (!pending.length || state.sendingIndices.size) return;
+  if (state.duplicates.length && !state.allowDuplicates) return;
+  if (!confirm(pending.length + " پیام باقی‌مانده، به‌ترتیب به کانال @v2rayng_configsss ارسال شوند؟")) return;
+
+  let completedThisRun = 0;
+  try {
+    for (const index of pending) {
+      state.sendingIndices.add(index);
+      setDuplicateUI();
+      $("sendStatus").textContent = "در حال ارسال پیام " + (state.firstMessageNumber + index) +
+        " (" + (completedThisRun + 1) + " از " + pending.length + ")…";
+      try {
+        const receipt = await sendMessage(index);
+        await recordSuccessfulSend(index, receipt);
+        completedThisRun++;
+      } finally {
+        state.sendingIndices.delete(index);
+        setDuplicateUI();
+      }
+      if (index !== pending[pending.length - 1]) await new Promise(resolve => setTimeout(resolve, 1100));
     }
-    state.sent = true;
-    const lastReceipt = deliveryReceipts[deliveryReceipts.length - 1];
-    const destination = lastReceipt?.chat?.title || lastReceipt?.chat?.username || "کانال تنظیم‌شده در Worker";
-    const ids = deliveryReceipts.map(item => item.message_id).filter(Boolean);
-    $("sendStatus").textContent = "تلگرام ارسال را تأیید کرد ✓ مقصد: " + destination +
-      (lastReceipt?.chat?.username ? " (@" + lastReceipt.chat.username + ")" : "") +
-      " · شناسه پیام(های) تلگرام: " + (ids.join("، ") || "دریافت نشد") +
-      " · کانفیگ‌های ارسال‌شده برای جلوگیری از تکرار تا پایان امروز ذخیره شدند.";
-    if (lastReceipt?.chat?.username && lastReceipt.chat.username.toLowerCase() !== "@v2rayng_configsss") {
-      $("sendStatus").textContent += " هشدار: مقصد با کانال مورد انتظار متفاوت است؛ مقدار CHANNEL_ID در Worker را بررسی کنید.";
-    }
+    $("sendStatus").textContent = "همه پیام‌های باقی‌مانده با موفقیت به تلگرام ارسال شدند ✓";
   } catch (error) {
     $("sendStatus").textContent = "ارسال پس از " + completedThisRun +
-      " پیام در این نوبت متوقف شد: " + error.message + "؛ پیام‌های موفق ثبت شده‌اند و با زدن دوباره ارسال، از پیام بعدی ادامه می‌دهد.";
-  } finally { setDuplicateUI(); }
+      " پیام موفق در این نوبت متوقف شد: " + error.message +
+      "؛ پیام‌های موفق ثبت شده‌اند و با زدن دوبارهٔ ارسال همه، فقط پیام‌های باقی‌مانده فرستاده می‌شوند.";
+  } finally {
+    setDuplicateUI();
+  }
 });
 function updateOnlineStatus() { $("offlineBadge").textContent = navigator.onLine ? "آنلاین" : "آفلاین"; }
 updateOnlineStatus();

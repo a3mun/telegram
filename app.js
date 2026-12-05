@@ -243,7 +243,7 @@ function setDuplicateUI() {
     const index = Number(element.dataset.sendIndex);
     const alreadySent = state.sentIndices.has(index);
     const sending = state.sendingIndices.has(index);
-    element.disabled = alreadySent || sending || blockedByDuplicates;
+    element.disabled = alreadySent || sending || state.sendingIndices.size > 0 || blockedByDuplicates;
     element.textContent = alreadySent ? "ارسال شد ✓" : sending ? "در حال ارسال…" :
       "ارسال پیام " + (state.firstMessageNumber + index) + " به تلگرام";
   });
@@ -395,7 +395,7 @@ async function recordSuccessfulSend(index, receipt) {
 }
 
 async function sendSingleMessage(index) {
-  if (!state.htmlMessages[index] || state.sentIndices.has(index) || state.sendingIndices.has(index)) return;
+  if (!state.htmlMessages[index] || state.sentIndices.has(index) || state.sendingIndices.size > 0) return;
   if (state.duplicates.length && !state.allowDuplicates) return;
   if (!confirm("پیام " + (state.firstMessageNumber + index) + " به کانال @v2rayng_configsss ارسال شود؟")) return;
 
@@ -450,6 +450,9 @@ updateOnlineStatus();
 window.addEventListener("online", updateOnlineStatus);
 window.addEventListener("offline", updateOnlineStatus);
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  window.addEventListener("load", () => navigator.serviceWorker
+    .register("./sw.js", { updateViaCache: "none" })
+    .then(registration => registration.update())
+    .catch(() => {}));
 }
 })();
